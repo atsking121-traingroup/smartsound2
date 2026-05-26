@@ -1,0 +1,3083 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>TetsuDo Pro - 発車シミュレーター</title>
+	<link rel="manifest" href="manifest.json">
+<script>
+if ('serviceWorker' in navigator) {
+	window.addEventListener('load', () => {
+	navigator.serviceWorker.register('sw.js').then(registration => {
+	console.log('ServiceWorker registration successful with scope: ', registration.scope);
+	}, err => {
+	console.log('ServiceWorker registration failed: ', err);
+	}).catch(err => {
+	console.log(err)
+	});
+	});
+}
+</script>
+  
+  
+  
+  <!-- Material Icons (Google Fonts) -->
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+  <!-- Roboto Font -->
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+  <!-- JSZip Library for backup/restore -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+  <style>
+    /* ==========================================
+       MATERIAL DESIGN 2 THEMING & DESIGN TOKENS
+       ========================================== */
+    :root {
+      /* Light Theme (Material 2 Baseline) */
+      --md-primary: #6200ee;
+      --md-primary-variant: #3700b3;
+      --md-secondary: #03dac6;
+      --md-secondary-variant: #018786;
+      --md-background: #f5f5f5;
+      --md-surface: #ffffff;
+      --md-error: #b00020;
+      
+      --md-on-primary: #ffffff;
+      --md-on-secondary: #000000;
+      --md-on-background: #000000;
+      --md-on-surface: #000000;
+      --md-on-error: #ffffff;
+
+      /* Additional states & surfaces */
+      --md-surface-variant: #f1f1f1;
+      --md-on-surface-medium: rgba(0, 0, 0, 0.6);
+      --md-on-surface-disabled: rgba(0, 0, 0, 0.38);
+      --md-divider: rgba(0, 0, 0, 0.12);
+      
+      /* Elevation Shadows (Material 2) */
+      --elevation-0: none;
+      --elevation-1: 0px 2px 1px -1px rgba(0,0,0,0.2), 0px 1px 1px 0px rgba(0,0,0,0.14), 0px 1px 3px 0px rgba(0,0,0,0.12);
+      --elevation-2: 0px 3px 1px -2px rgba(0,0,0,0.2), 0px 2px 2px 0px rgba(0,0,0,0.14), 0px 1px 5px 0px rgba(0,0,0,0.12);
+      --elevation-4: 0px 2px 4px -1px rgba(0,0,0,0.2), 0px 4px 5px 0px rgba(0,0,0,0.14), 0px 1px 10px 0px rgba(0,0,0,0.12);
+      --elevation-6: 0px 3px 5px -1px rgba(0,0,0,0.2), 0px 6px 10px 0px rgba(0,0,0,0.14), 0px 1px 18px 0px rgba(0,0,0,0.12);
+      --elevation-8: 0px 5px 5px -3px rgba(0,0,0,0.2), 0px 8px 10px 1px rgba(0,0,0,0.14), 0px 3px 14px 2px rgba(0,0,0,0.12);
+      --elevation-12: 0px 7px 8px -4px rgba(0,0,0,0.2), 0px 12px 17px 2px rgba(0,0,0,0.14), 0px 5px 22px 4px rgba(0,0,0,0.12);
+      --elevation-16: 0px 8px 10px -5px rgba(0,0,0,0.2), 0px 16px 24px 2px rgba(0,0,0,0.14), 0px 6px 30px 5px rgba(0,0,0,0.12);
+      --elevation-24: 0px 11px 15px -7px rgba(0,0,0,0.2), 0px 24px 38px 3px rgba(0,0,0,0.14), 0px 9px 46px 8px rgba(0,0,0,0.12);
+
+      --transition-standard: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* Dark Theme Variables */
+    [data-theme="dark"] {
+      --md-primary: #bb86fc;
+      --md-primary-variant: #3700b3;
+      --md-secondary: #03dac6;
+      --md-secondary-variant: #03dac6;
+      --md-background: #121212;
+      --md-surface: #1e1e1e;
+      --md-error: #cf6679;
+
+      --md-on-primary: #000000;
+      --md-on-secondary: #000000;
+      --md-on-background: #ffffff;
+      --md-on-surface: #ffffff;
+      --md-on-error: #000000;
+
+      --md-surface-variant: #2d2d2d;
+      --md-on-surface-medium: rgba(255, 255, 255, 0.6);
+      --md-on-surface-disabled: rgba(255, 255, 255, 0.38);
+      --md-divider: rgba(255, 255, 255, 0.12);
+
+      --elevation-1: 0px 2px 1px -1px rgba(0,0,0,0.4), 0px 1px 1px 0px rgba(0,0,0,0.3), 0px 1px 3px 0px rgba(0,0,0,0.2);
+      --elevation-2: 0px 3px 1px -2px rgba(0,0,0,0.4), 0px 2px 2px 0px rgba(0,0,0,0.3), 0px 1px 5px 0px rgba(0,0,0,0.2);
+      --elevation-4: 0px 2px 4px -1px rgba(0,0,0,0.4), 0px 4px 5px 0px rgba(0,0,0,0.3), 0px 1px 10px 0px rgba(0,0,0,0.2);
+      --elevation-8: 0px 5px 5px -3px rgba(0,0,0,0.4), 0px 8px 10px 1px rgba(0,0,0,0.3), 0px 3px 14px 2px rgba(0,0,0,0.2);
+      --elevation-12: 0px 7px 8px -4px rgba(0,0,0,0.4), 0px 12px 17px 2px rgba(0,0,0,0.3), 0px 5px 22px 4px rgba(0,0,0,0.2);
+      --elevation-16: 0px 8px 10px -5px rgba(0,0,0,0.4), 0px 16px 24px 2px rgba(0,0,0,0.3), 0px 6px 30px 5px rgba(0,0,0,0.2);
+      --elevation-24: 0px 11px 15px -7px rgba(0,0,0,0.4), 0px 24px 38px 3px rgba(0,0,0,0.3), 0px 9px 46px 8px rgba(0,0,0,0.2);
+    }
+
+    /* ==========================================
+       BASIC PAGE SETUP & LAYOUT
+       ========================================== */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Roboto', sans-serif;
+      background-color: var(--md-background);
+      color: var(--md-on-background);
+      transition: var(--transition-standard);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Header Bar (Top App Bar) */
+    .top-app-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+      padding: 0 16px;
+      background-color: var(--md-primary);
+      color: var(--md-on-primary);
+      box-shadow: var(--elevation-4);
+      z-index: 10;
+      flex-shrink: 0;
+    }
+
+    .top-app-bar .left-section {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .top-app-bar h1 {
+      font-size: 20px;
+      font-weight: 500;
+      letter-spacing: 0.15px;
+    }
+
+    .theme-toggle-btn {
+      background: none;
+      border: none;
+      color: inherit;
+      cursor: pointer;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: var(--transition-standard);
+    }
+
+    .theme-toggle-btn:hover {
+      background-color: rgba(255, 255, 255, 0.12);
+    }
+
+    /* Main Container with Sidebar + Content Area */
+    .main-container {
+      display: flex;
+      flex: 1;
+      height: calc(100vh - 64px - 56px); /* minus top bar and bottom bar */
+      overflow: hidden;
+    }
+
+    /* Navigation Drawer (Sidebar) */
+    .navigation-drawer {
+      width: 256px;
+      background-color: var(--md-surface);
+      border-right: 1px solid var(--md-divider);
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      transition: var(--transition-standard);
+      z-index: 90;
+    }
+
+    /* Mobile drawer active */
+    @media (max-width: 900px) {
+      .navigation-drawer {
+        position: absolute;
+        left: -256px;
+        top: 64px;
+        bottom: 56px;
+        height: calc(100vh - 64px - 56px);
+      }
+      .navigation-drawer.active {
+        left: 0;
+        box-shadow: var(--elevation-16);
+      }
+    }
+
+    .drawer-header {
+      padding: 16px;
+      border-bottom: 1px solid var(--md-divider);
+    }
+
+    .drawer-header h2 {
+      font-size: 18px;
+      font-weight: 500;
+      color: var(--md-primary);
+    }
+
+    .drawer-header p {
+      font-size: 12px;
+      color: var(--md-on-surface-medium);
+      margin-top: 4px;
+    }
+
+    .drawer-menu {
+      list-style: none;
+      padding: 8px 0;
+    }
+
+    .drawer-item {
+      display: flex;
+      align-items: center;
+      padding: 0 16px;
+      height: 48px;
+      color: var(--md-on-surface);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      gap: 24px;
+      transition: var(--transition-standard);
+      border-radius: 0 24px 24px 0;
+      margin-right: 8px;
+    }
+
+    .drawer-item:hover {
+      background-color: rgba(0, 0, 0, 0.04);
+    }
+
+    [data-theme="dark"] .drawer-item:hover {
+      background-color: rgba(255, 255, 255, 0.04);
+    }
+
+    .drawer-item.active {
+      background-color: rgba(98, 0, 238, 0.12);
+      color: var(--md-primary);
+    }
+
+    [data-theme="dark"] .drawer-item.active {
+      background-color: rgba(187, 134, 252, 0.12);
+      color: var(--md-primary);
+    }
+
+    /* Content Area */
+    .content-viewport {
+      flex: 1;
+      padding: 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .section-title {
+      font-size: 20px;
+      font-weight: 500;
+      color: var(--md-on-background);
+      border-bottom: 2px solid var(--md-primary);
+      padding-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Catalog Card Layout */
+    .catalog-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 16px;
+    }
+
+    /* ==========================================
+       MATERIAL DESIGN 2 COMPONENT CUSTOM STYLES
+       ========================================== */
+
+    /* Card Component */
+    .md-card {
+      background-color: var(--md-surface);
+      border-radius: 4px;
+      box-shadow: var(--elevation-1);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: var(--transition-standard);
+      border: 1px solid var(--md-divider);
+    }
+
+    .md-card-header {
+      padding: 16px;
+      border-bottom: 1px solid var(--md-divider);
+    }
+
+    .md-card-title {
+      font-size: 18px;
+      font-weight: 500;
+      color: var(--md-on-surface);
+    }
+
+    .md-card-subtitle {
+      font-size: 13px;
+      color: var(--md-on-surface-medium);
+      margin-top: 2px;
+    }
+
+    .md-card-content {
+      padding: 16px;
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--md-on-surface-medium);
+      flex-grow: 1;
+    }
+
+    .md-card-actions {
+      padding: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-top: 1px solid var(--md-divider);
+    }
+
+    /* RIPPLE EFFECT */
+    .ripple-surface {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .ripple-effect {
+      position: absolute;
+      border-radius: 50%;
+      background-color: rgba(255, 255, 255, 0.35);
+      transform: scale(0);
+      animation: ripple-animation 0.6s linear;
+      pointer-events: none;
+    }
+
+    .ripple-surface.ripple-dark .ripple-effect {
+      background-color: rgba(0, 0, 0, 0.15);
+    }
+
+    @keyframes ripple-animation {
+      to {
+        transform: scale(4);
+        opacity: 0;
+      }
+    }
+
+    /* Buttons */
+    .md-btn {
+      font-family: 'Roboto', sans-serif;
+      font-size: 14px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 1.25px;
+      height: 36px;
+      padding: 0 16px;
+      border-radius: 4px;
+      border: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: var(--transition-standard);
+      outline: none;
+    }
+
+    /* Filled Button */
+    .md-btn.filled {
+      background-color: var(--md-primary);
+      color: var(--md-on-primary);
+      box-shadow: var(--elevation-2);
+    }
+    .md-btn.filled:hover {
+      box-shadow: var(--elevation-4);
+      filter: brightness(0.95);
+    }
+
+    /* Outlined Button */
+    .md-btn.outlined {
+      background-color: transparent;
+      color: var(--md-primary);
+      border: 1px solid var(--md-primary);
+    }
+    .md-btn.outlined:hover {
+      background-color: rgba(98, 0, 238, 0.04);
+    }
+
+    /* Text Button */
+    .md-btn.text {
+      background-color: transparent;
+      color: var(--md-primary);
+      padding: 0 8px;
+    }
+    .md-btn.text:hover {
+      background-color: rgba(98, 0, 238, 0.04);
+    }
+
+    /* Icon Button */
+    .md-icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      color: var(--md-on-surface);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: var(--transition-standard);
+      outline: none;
+    }
+    .md-icon-btn:hover {
+      background-color: rgba(0, 0, 0, 0.06);
+    }
+    [data-theme="dark"] .md-icon-btn:hover {
+      background-color: rgba(255, 255, 255, 0.08);
+    }
+
+    /* FAB (Floating Action Button) */
+    .md-fab {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background-color: var(--md-secondary);
+      color: var(--md-on-secondary);
+      box-shadow: var(--elevation-6);
+      border: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: var(--transition-standard);
+      outline: none;
+      position: fixed;
+      bottom: 72px;
+      right: 24px;
+      z-index: 80;
+    }
+    .md-fab:hover {
+      box-shadow: var(--elevation-12);
+    }
+
+    /* Checkbox */
+    .md-checkbox-container {
+      display: inline-flex;
+      align-items: center;
+      cursor: pointer;
+      user-select: none;
+      gap: 8px;
+      padding: 8px 0;
+    }
+    .md-checkbox {
+      position: relative;
+      width: 18px;
+      height: 18px;
+      border: 2px solid var(--md-on-surface-medium);
+      border-radius: 2px;
+      transition: var(--transition-standard);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .md-checkbox-input {
+      position: absolute;
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    .md-checkbox-input:checked + .md-checkbox {
+      border-color: var(--md-primary);
+      background-color: var(--md-primary);
+    }
+    .md-checkbox::after {
+      content: '';
+      width: 4px;
+      height: 9px;
+      border: solid white;
+      border-width: 0 2px 2px 0;
+      transform: rotate(45deg) scale(0);
+      transition: transform 0.1s ease-in-out;
+      margin-bottom: 2px;
+    }
+    .md-checkbox-input:checked + .md-checkbox::after {
+      transform: rotate(45deg) scale(1);
+    }
+
+    /* Switch */
+    .md-switch-container {
+      display: inline-flex;
+      align-items: center;
+      cursor: pointer;
+      gap: 12px;
+      padding: 8px 0;
+    }
+    .md-switch-track {
+      position: relative;
+      width: 36px;
+      height: 14px;
+      background-color: rgba(0, 0, 0, 0.26);
+      border-radius: 7px;
+      transition: var(--transition-standard);
+    }
+    [data-theme="dark"] .md-switch-track {
+      background-color: rgba(255, 255, 255, 0.3);
+    }
+    .md-switch-thumb {
+      position: absolute;
+      top: -3px;
+      left: -2px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background-color: #fafafa;
+      box-shadow: var(--elevation-2);
+      transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.2s;
+    }
+    .md-switch-input {
+      display: none;
+    }
+    .md-switch-input:checked + .md-switch-track {
+      background-color: rgba(98, 0, 238, 0.5);
+    }
+    [data-theme="dark"] .md-switch-input:checked + .md-switch-track {
+      background-color: rgba(187, 134, 252, 0.5);
+    }
+    .md-switch-input:checked + .md-switch-track .md-switch-thumb {
+      transform: translateX(20px);
+      background-color: var(--md-primary);
+    }
+
+    /* Text Fields */
+    .md-text-field {
+      position: relative;
+      margin-top: 16px;
+      margin-bottom: 8px;
+      width: 100%;
+    }
+    .md-text-field input {
+      width: 100%;
+      font-family: inherit;
+      font-size: 16px;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: var(--md-on-surface);
+    }
+    
+    /* Outlined Text Field */
+    .md-text-field.outlined {
+      border: 1px solid var(--md-on-surface-medium);
+      border-radius: 4px;
+      padding: 14px 12px;
+      transition: var(--transition-standard);
+    }
+    .md-text-field.outlined:focus-within {
+      border: 2px solid var(--md-primary);
+    }
+    .md-text-field.outlined label {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 16px;
+      color: var(--md-on-surface-medium);
+      transition: var(--transition-standard);
+      pointer-events: none;
+      background-color: var(--md-surface);
+      padding: 0 4px;
+    }
+    .md-text-field.outlined input:focus + label,
+    .md-text-field.outlined input:not(:placeholder-shown) + label {
+      top: 0;
+      font-size: 12px;
+      color: var(--md-primary);
+    }
+
+    /* Select Dropdown */
+    .md-select-container {
+      position: relative;
+      margin-top: 16px;
+      width: 100%;
+    }
+    .md-select {
+      width: 100%;
+      padding: 14px 12px;
+      border: 1px solid var(--md-on-surface-medium);
+      border-radius: 4px;
+      background-color: var(--md-surface);
+      color: var(--md-on-surface);
+      font-size: 16px;
+      outline: none;
+      cursor: pointer;
+      appearance: none;
+    }
+    .md-select-container::after {
+      content: 'arrow_drop_down';
+      font-family: 'Material Icons';
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      pointer-events: none;
+      color: var(--md-on-surface-medium);
+    }
+
+    /* List & List Item */
+    .md-list {
+      list-style: none;
+      background-color: var(--md-surface);
+      border-radius: 4px;
+      overflow: hidden;
+      border: 1px solid var(--md-divider);
+    }
+    .md-list-item {
+      display: flex;
+      align-items: center;
+      padding: 8px 16px;
+      height: 56px;
+      gap: 16px;
+      border-bottom: 1px solid var(--md-divider);
+      cursor: pointer;
+    }
+    .md-list-item:last-child {
+      border-bottom: none;
+    }
+    .md-list-item-meta {
+      margin-left: auto;
+      font-size: 12px;
+      color: var(--md-on-surface-medium);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .md-list-item-text {
+      display: flex;
+      flex-direction: column;
+    }
+    .md-list-item-primary {
+      font-size: 16px;
+      font-weight: 400;
+      color: var(--md-on-surface);
+    }
+    .md-list-item-secondary {
+      font-size: 13px;
+      color: var(--md-on-surface-medium);
+    }
+
+    /* Dialog (Modal) */
+    .md-dialog-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: rgba(0, 0, 0, 0.5);
+      z-index: 1000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+    .md-dialog-overlay.active {
+      display: flex;
+    }
+    .md-dialog {
+      background-color: var(--md-surface);
+      border-radius: 4px;
+      width: calc(100% - 32px);
+      max-width: 500px;
+      box-shadow: var(--elevation-24);
+      display: flex;
+      flex-direction: column;
+      animation: dialog-open 0.2s cubic-bezier(0, 0, 0.2, 1);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    @keyframes dialog-open {
+      from { transform: scale(0.9); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+    .md-dialog-title {
+      padding: 24px 24px 8px 24px;
+      font-size: 20px;
+      font-weight: 500;
+      color: var(--md-on-surface);
+    }
+    .md-dialog-content {
+      padding: 8px 24px 24px 24px;
+      font-size: 14px;
+      color: var(--md-on-surface-medium);
+      line-height: 1.5;
+    }
+    .md-dialog-actions {
+      padding: 8px 8px 8px 24px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    /* Tabs */
+    .md-tabs {
+      display: flex;
+      border-bottom: 1px solid var(--md-divider);
+      width: 100%;
+      background-color: var(--md-surface);
+    }
+    .md-tab {
+      flex: 1;
+      height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-weight: 500;
+      color: var(--md-on-surface-medium);
+      position: relative;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 1.25px;
+    }
+    .md-tab.active {
+      color: var(--md-primary);
+    }
+    .md-tab.active::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background-color: var(--md-primary);
+    }
+
+    /* Bottom Navigation Bar */
+    .md-nav-bar {
+      width: 100%;
+      height: 56px;
+      background-color: var(--md-surface);
+      border-top: 1px solid var(--md-divider);
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      position: relative;
+      z-index: 10;
+      flex-shrink: 0;
+    }
+    .md-nav-bar-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex: 1;
+      height: 100%;
+      color: var(--md-on-surface-medium);
+      cursor: pointer;
+      font-size: 11px;
+      gap: 4px;
+      transition: var(--transition-standard);
+    }
+    .md-nav-bar-item.active {
+      color: var(--md-primary);
+    }
+
+    /* Bottom Sheets */
+    .md-bottom-sheet {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: -100%;
+      background-color: var(--md-surface);
+      box-shadow: var(--elevation-16);
+      border-top-left-radius: 16px;
+      border-top-right-radius: 16px;
+      z-index: 200;
+      transition: bottom 0.3s cubic-bezier(0, 0, 0.2, 1);
+      max-height: 80vh;
+      overflow-y: auto;
+    }
+    .md-bottom-sheet.active {
+      bottom: 0;
+    }
+    .md-bottom-sheet-header {
+      padding: 16px;
+      border-bottom: 1px solid var(--md-divider);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .md-bottom-sheet-content {
+      padding: 16px;
+    }
+
+    .md-bottom-sheet-scrim {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: rgba(0, 0, 0, 0.5);
+      z-index: 199;
+      display: none;
+    }
+    .md-bottom-sheet-scrim.active {
+      display: block;
+    }
+
+    /* ==========================================
+       TETSUDO PRO SPECIFIC PHYSICAL SWITCH UI
+       ========================================== */
+    .switch-box-outer {
+      background-color: #cccccc;
+      border: 1px solid #999999;
+      border-radius: 16px;
+      padding: 16px 20px;
+      box-shadow: inset 1px 1px 3px rgba(255,255,255,0.8), inset -1px -1px 3px rgba(0,0,0,0.4), var(--elevation-8);
+      width: 100%;
+      max-width: 260px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+
+    .switch-screw {
+      width: 14px;
+      height: 14px;
+      background-color: #a6a6a6;
+      border-radius: 50%;
+      border: 1px solid #7c7c7c;
+      box-shadow: inset 1px 1px 2px rgba(255,255,255,0.6), inset -1px -1px 1px rgba(0,0,0,0.4);
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .switch-screw::after {
+      content: '';
+      width: 10px;
+      height: 2px;
+      background-color: #555555;
+      transform: rotate(45deg);
+    }
+    .screw-tl { top: 10px; left: 10px; }
+    .screw-tr { top: 10px; right: 10px; }
+    .screw-bl { bottom: 10px; left: 10px; }
+    .screw-br { bottom: 10px; right: 10px; }
+
+    .switch-top-terminal {
+      width: 24px;
+      height: 16px;
+      background-color: #b3b3b3;
+      border: 1px solid #888888;
+      border-radius: 4px 4px 0 0;
+      position: absolute;
+      top: -16px;
+      left: calc(50% - 12px);
+      display: flex;
+      justify-content: space-around;
+      padding: 0 2px;
+    }
+    .terminal-bead {
+      width: 4px;
+      height: 4px;
+      background-color: #e0e0e0;
+      border-radius: 50%;
+      box-shadow: 0 1px 1px rgba(0,0,0,0.3);
+    }
+
+    .switch-bottom-pipes {
+      display: flex;
+      gap: 20px;
+      position: absolute;
+      bottom: -16px;
+      left: calc(50% - 30px);
+    }
+    .bottom-pipe {
+      width: 20px;
+      height: 16px;
+      background-color: #999999;
+      border: 1px solid #777777;
+      border-radius: 0 0 4px 4px;
+    }
+
+    .switch-label-plate {
+      background-color: #ffffff;
+      border: 2px solid #aaaaaa;
+      border-radius: 2px;
+      padding: 4px 16px;
+      font-size: 15px;
+      font-weight: 700;
+      color: #333333;
+      margin-top: 12px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.15);
+      user-select: none;
+    }
+
+    .switch-well {
+      width: 110px;
+      height: 200px;
+      background-color: #b0b0b0;
+      border: 4px solid #999999;
+      border-radius: 12px;
+      box-shadow: inset 2px 2px 5px rgba(0,0,0,0.3), inset -2px -2px 5px rgba(255,255,255,0.5);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-around;
+      align-items: center;
+      padding: 12px 0;
+    }
+
+    /* 2段構成の立体的なボタン。上段黒[ON] 下段赤[OFF] */
+    .physical-btn {
+      width: 68px;
+      height: 68px;
+      border-radius: 8px;
+      border: none;
+      font-family: 'Roboto', sans-serif;
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: 1px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      outline: none;
+      transition: transform 0.05s, box-shadow 0.05s;
+    }
+
+    .physical-btn.on-btn {
+      background: linear-gradient(135deg, #444444, #111111);
+      color: #ffffff;
+      border: 3px solid #222222;
+      box-shadow: 0 6px 0 #111111, 0 8px 10px rgba(0,0,0,0.5);
+    }
+    .physical-btn.on-btn:active, .physical-btn.on-btn.depressed {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #111111, 0 3px 5px rgba(0,0,0,0.4);
+    }
+
+    .physical-btn.off-btn {
+      background: linear-gradient(135deg, #ee3333, #aa1111);
+      color: #ffffff;
+      border: 3px solid #900d0d;
+      box-shadow: 0 6px 0 #800a0a, 0 8px 10px rgba(0,0,0,0.5);
+    }
+    .physical-btn.off-btn:active, .physical-btn.off-btn.depressed {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #800a0a, 0 3px 5px rgba(0,0,0,0.4);
+    }
+
+    /* 駅名標画像表示 (1:3 縦横比アス比) */
+    .station-signboard {
+      width: 100%;
+      aspect-ratio: 3 / 1;
+      background-color: #ffffff;
+      border: 4px solid #333333;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      margin-bottom: 12px;
+      box-shadow: var(--elevation-2);
+      position: relative;
+    }
+    .station-signboard img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .station-signboard-placeholder {
+      font-size: 13px;
+      color: var(--md-on-surface-medium);
+      text-align: center;
+      padding: 8px;
+    }
+
+    /* Active indicator */
+    .indicator-led {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background-color: #666;
+      margin-left: 8px;
+      transition: background-color 0.1s;
+    }
+    .indicator-led.active {
+      background-color: #39ff14;
+      box-shadow: 0 0 8px #39ff14;
+    }
+
+    /* Custom layout styling */
+    .player-card-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+    @media (min-width: 600px) {
+      .player-card-grid {
+        grid-template-columns: 1fr 1.2fr;
+      }
+    }
+
+    /* Progress and state list */
+    .status-panel {
+      background-color: var(--md-surface-variant);
+      border-radius: 4px;
+      padding: 12px;
+      font-size: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .keybind-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--md-divider);
+    }
+    .keybind-row:last-child {
+      border-bottom: none;
+    }
+    .key-badge {
+      background-color: var(--md-primary);
+      color: var(--md-on-primary);
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-family: monospace;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    /* Hide section class helper */
+    .app-section {
+      display: none;
+    }
+    .app-section.active {
+      display: flex;
+    }
+
+    /* Color Dot */
+    .color-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      display: inline-block;
+      border: 1px solid rgba(0,0,0,0.15);
+    }
+  </style>
+</head>
+<body data-theme="light">
+
+  <!-- ==========================================
+       TOP APP BAR
+       ========================================== -->
+  <header class="top-app-bar">
+    <div class="left-section">
+      <button class="md-icon-btn ripple-surface" id="menu-drawer-toggle">
+        <span class="material-icons">menu</span>
+      </button>
+      <h1 id="app-title-text">TetsuDo Pro</h1>
+    </div>
+    <div style="display: flex; gap: 8px; align-items: center;">
+      <!-- Dark/Light Theme Switch Button -->
+      <button class="theme-toggle-btn ripple-surface" id="theme-btn" title="テーマ切り替え">
+        <span class="material-icons" id="theme-icon">dark_mode</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ==========================================
+       MAIN CONTAINER
+       ========================================== -->
+  <div class="main-container">
+
+    <!-- Navigation Drawer -->
+    <aside class="navigation-drawer" id="side-drawer">
+      <div class="drawer-header">
+        <h2>TetsuDo Pro Menu</h2>
+        <p>発車シミュレータープロフェッショナル</p>
+      </div>
+      <ul class="drawer-menu">
+        <li>
+          <a class="drawer-item active" onclick="switchMainTab('player')">
+            <span class="material-icons">play_circle_filled</span>
+            <span>プレイヤー</span>
+          </a>
+        </li>
+        <li>
+          <a class="drawer-item" onclick="switchMainTab('routes')">
+            <span class="material-icons">alt_route</span>
+            <span>路線・駅一覧</span>
+          </a>
+        </li>
+        <li>
+          <a class="drawer-item" onclick="switchMainTab('library')">
+            <span class="material-icons">folder_open</span>
+            <span>音源管理 (ライブラリ)</span>
+          </a>
+        </li>
+        <li>
+          <a class="drawer-item" onclick="switchMainTab('settings')">
+            <span class="material-icons">settings</span>
+            <span>設定</span>
+          </a>
+        </li>
+      </ul>
+      <div style="margin-top: auto; padding: 16px; border-top: 1px solid var(--md-divider);">
+        <button class="md-btn outlined ripple-surface" style="width: 100%;" onclick="toggleFullscreen()">
+          <span class="material-icons">fullscreen</span>
+          <span>全画面切替</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- ==========================================
+         CONTENT VIEWPORT
+         ========================================== -->
+    <main class="content-viewport" id="content-area">
+
+      <!-- ==========================================
+           1. プレイヤー画面
+           ========================================== -->
+      <section id="player-section" class="app-section active" style="flex-direction: column; gap: 16px;">
+        <h2 class="section-title">
+          <span>運行プレイヤー</span>
+          <span id="player-station-header" style="font-size:14px; opacity:0.8;">[未選択]</span>
+        </h2>
+
+        <div class="player-card-grid">
+          
+          <!-- 左側: 物理スイッチ & LED -->
+          <div style="display:flex; flex-direction:column; align-items:center; gap: 16px;">
+            
+            <!-- 駅名標 (1:3 縦横比) -->
+            <div class="station-signboard" id="player-signboard">
+              <div class="station-signboard-placeholder">駅名標画像 (1:3)<br>[設定で登録可能]</div>
+            </div>
+
+            <!-- 物理スイッチ筐体 -->
+            <div class="switch-box-outer">
+              <div class="screw-tl switch-screw"></div>
+              <div class="screw-tr switch-screw"></div>
+              <div class="screw-bl switch-screw"></div>
+              <div class="screw-br switch-screw"></div>
+              <div class="switch-top-terminal">
+                <div class="terminal-bead"></div>
+                <div class="terminal-bead"></div>
+              </div>
+              <div class="switch-bottom-pipes">
+                <div class="bottom-pipe"></div>
+                <div class="bottom-pipe"></div>
+              </div>
+
+              <div class="switch-label-plate">発車ベル</div>
+
+              <div class="switch-well">
+                <!-- ON ボタン (黒) -->
+                <button class="physical-btn on-btn" id="physical-on-btn">ON</button>
+                <!-- OFF ボタン (赤) -->
+                <button class="physical-btn off-btn" id="physical-off-btn">OFF</button>
+              </div>
+            </div>
+
+            <!-- 音響状態 LED -->
+            <div style="display: flex; align-items: center;">
+              <span style="font-size: 13px; font-weight: 500;">MELODY ACTIVE</span>
+              <div class="indicator-led" id="led-melody"></div>
+              <span style="font-size: 13px; font-weight: 500; margin-left: 16px;">HASSHYA ACTIVE</span>
+              <div class="indicator-led" id="led-hassya"></div>
+            </div>
+
+          </div>
+
+          <!-- 右側: 再生ステータス & 音源クイック割当 -->
+          <div style="display:flex; flex-direction:column; gap:16px;">
+            <div class="md-card">
+              <div class="md-card-header">
+                <h3 class="md-card-title">再生シーケンス情報</h3>
+                <p class="md-card-subtitle" id="playback-seq-title">再生方式: 読み込み中...</p>
+              </div>
+              <div class="md-card-content" style="display: flex; flex-direction: column; gap: 12px;">
+                
+                <div class="status-panel">
+                  <div><strong>再生中メロディ:</strong> <span id="cur-melody-name">なし</span></div>
+                  <div><strong>再生中放送:</strong> <span id="cur-announcement-name">なし</span></div>
+                  <div class="md-linear-progress" style="margin-top: 8px;">
+                    <div class="md-linear-progress-bar" id="player-progress" style="width: 0%; animation: none;"></div>
+                  </div>
+                </div>
+
+                <!-- 車両ドア音割り当て (mp3音源ファイル読み込み方式) -->
+                <div style="border: 1px solid var(--md-divider); border-radius: 4px; padding: 12px; margin-top: 4px; display: flex; flex-direction: column; gap: 8px;">
+                  <span style="font-size: 12px; font-weight: 500; color: var(--md-primary);">車両ドア開閉音アサイン (mp3)</span>
+                  
+                  <div class="md-select-container" style="margin-top: 4px;">
+                    <label style="font-size: 11px; display: block; margin-bottom: 2px;">ドア開音ファイル</label>
+                    <select class="md-select" id="player-door-open-select" onchange="saveDoorSoundConfig()"></select>
+                  </div>
+                  
+                  <div class="md-select-container" style="margin-top: 4px;">
+                    <label style="font-size: 11px; display: block; margin-bottom: 2px;">ドア閉音ファイル</label>
+                    <select class="md-select" id="player-door-close-select" onchange="saveDoorSoundConfig()"></select>
+                  </div>
+
+                  <div style="display: flex; gap: 8px; margin-top: 8px;">
+                    <button class="md-btn outlined ripple-surface" style="flex:1;" onclick="playDoorSound('open')">
+                      <span class="material-icons">door_sliding</span>ドア開
+                    </button>
+                    <button class="md-btn outlined ripple-surface" style="flex:1;" onclick="playDoorSound('close')">
+                      <span class="material-icons">door_sliding</span>ドア閉
+                    </button>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+
+            <!-- 駅個別再生ショートカット -->
+            <div class="md-card">
+              <div class="md-card-header">
+                <h3 class="md-card-title">放送トリガー (個別)</h3>
+                <p class="md-card-subtitle">登録された音源を単発再生します</p>
+              </div>
+              <div class="md-card-content" style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
+                <button class="md-btn filled ripple-surface" onclick="triggerManualSound('sekkin')" id="btn-manual-sekkin">
+                  接近放送
+                </button>
+                <button class="md-btn filled ripple-surface" onclick="triggerManualSound('bansen')" id="btn-manual-bansen">
+                  番線放送
+                </button>
+                <button class="md-btn filled ripple-surface" onclick="triggerManualSound('melody')" id="btn-manual-melody">
+                  メロディ (ON)
+                </button>
+                <button class="md-btn filled ripple-surface" onclick="triggerManualSound('hassya')" id="btn-manual-hassya">
+                  発車・戸閉
+                </button>
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ==========================================
+           2. 路線・駅一覧画面
+           ========================================== -->
+      <section id="routes-section" class="app-section" style="flex-direction: column; gap: 16px;">
+        <div class="section-title">
+          <span>路線・駅一覧設定</span>
+          <button class="md-btn filled ripple-surface" onclick="openNewRouteDialog()">
+            <span class="material-icons">add</span>新規路線
+          </button>
+        </div>
+
+        <!-- 路線リストグリッド -->
+        <div class="catalog-grid" id="routes-grid">
+          <!-- 路線データカードがJavaScriptで動的描画されます -->
+        </div>
+      </section>
+
+      <!-- ==========================================
+           3. 音源管理 (ライブラリ)
+           ========================================== -->
+      <section id="library-section" class="app-section" style="flex-direction: column; gap: 16px;">
+        <div class="section-title">
+          <span>音源管理（ライブラリ）</span>
+          <button class="md-btn filled ripple-surface" onclick="triggerAudioFileInput()">
+            <span class="material-icons">upload_file</span>音源インポート
+          </button>
+        </div>
+        
+        <input type="file" id="audio-file-selector" multiple accept=".mp3,.ogg,.m4a,.wav" style="display:none;" onchange="handleAudioImport(event)">
+
+        <!-- フォルダ分けタブ -->
+        <div class="md-tabs" id="library-folders-tabs">
+          <div class="md-tab active" onclick="switchLibraryFolder('sekkin', this)">接近 (sekkin)</div>
+          <div class="md-tab" onclick="switchLibraryFolder('melody', this)">メロディ (melody)</div>
+          <div class="md-tab" onclick="switchLibraryFolder('bansen', this)">駅番線 (bansen)</div>
+          <div class="md-tab" onclick="switchLibraryFolder('hassya', this)">発車放送 (hassya)</div>
+          <div class="md-tab" onclick="switchLibraryFolder('door', this)">ドア音 (door)</div>
+        </div>
+
+        <div class="md-card">
+          <div class="md-card-header">
+            <h3 class="md-card-title" id="library-current-folder-title">フォルダ: sekkin</h3>
+            <p class="md-card-subtitle">IndexedDBに保存されている音声一覧です。右端メニューからリネーム・削除ができます。</p>
+          </div>
+          <div class="md-list" id="library-audio-list" style="border:none;">
+            <!-- 音声リストが動的追加されます -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ==========================================
+           4. 設定画面
+           ========================================== -->
+      <section id="settings-section" class="app-section" style="flex-direction: column; gap: 16px;">
+        <h2 class="section-title">アプリケーション設定</h2>
+
+        <div class="catalog-grid">
+          
+          <!-- 動作方式設定 -->
+          <div class="md-card">
+            <div class="md-card-header">
+              <h3 class="md-card-title">発車・動作方式設定</h3>
+              <p class="md-card-subtitle">シーケンス切り替え</p>
+            </div>
+            <div class="md-card-content" style="display: flex; flex-direction: column; gap: 8px;">
+              <div class="md-select-container">
+                <select class="md-select" id="setting-sequence-type" onchange="saveAppConfig()">
+                  <option value="utsunomiya">宇都宮式 (Beta)</option>
+                  <option value="tachikawa">立川式</option>
+                  <option value="normal">ノーマル</option>
+                </select>
+              </div>
+              <p style="font-size:12px; margin-top: 8px;">
+                <strong>宇都宮式 (Beta):</strong> ONで開始。OFFで区切れの良いところまで鳴って終了後、戸閉放送が開始。<br>
+                <strong>立川式:</strong> ONで開始。OFFで区切れの良いところまでバックグラウンドで鳴りつつ、戸閉放送自体はオフセット秒待機後、すぐ被さるように同時開始されます。<br>
+                <strong>ノーマル:</strong> ONで開始。OFFで即停止、ディレイ秒待機後に戸閉放送開始。
+              </p>
+
+              <!-- ディレイ設定 -->
+              <div class="md-text-field outlined">
+                <input type="number" step="0.1" value="1.0" id="setting-delay-offset" onchange="saveAppConfig()" placeholder=" ">
+                <label for="setting-delay-offset">放送ディレイ・オフセット (秒)</label>
+              </div>
+            </div>
+          </div>
+
+          <!-- 音響・車両設定 (Web Audio API) -->
+          <div class="md-card">
+            <div class="md-card-header">
+              <h3 class="md-card-title">音響・車両・エフェクト</h3>
+              <p class="md-card-subtitle">反響・エコー (Web Audio API)</p>
+            </div>
+            <div class="md-card-content" style="display: flex; flex-direction: column; gap: 12px;">
+              <label class="md-switch-container">
+                <input type="checkbox" class="md-switch-input" id="setting-reverb-enabled" onchange="saveAppConfig()">
+                <div class="md-switch-track">
+                  <span class="md-switch-thumb"></span>
+                </div>
+                <span>リバーブ（残響）を有効にする</span>
+              </label>
+
+              <div>
+                <span style="font-size:12px;">残響量 (エフェクトミックス)</span>
+                <input type="range" class="md-slider" min="0" max="1" step="0.1" value="0.4" id="setting-reverb-mix" oninput="saveAppConfig()">
+              </div>
+
+              <div>
+                <span style="font-size:12px;">残響ディレイタイム (秒)</span>
+                <input type="range" class="md-slider" min="0.1" max="1.5" step="0.05" value="0.3" id="setting-reverb-time" oninput="saveAppConfig()">
+              </div>
+            </div>
+          </div>
+
+          <!-- キーボードバインド -->
+          <div class="md-card">
+            <div class="md-card-header">
+              <h3 class="md-card-title">キーボード設定</h3>
+              <p class="md-card-subtitle">ボタンにキーボードショートカットを設定</p>
+            </div>
+            <div class="md-card-content">
+              <div class="keybind-row">
+                <span>ONスイッチトリガー</span>
+                <span class="key-badge" id="key-trigger-on" onclick="listenKey('on')">Enter</span>
+              </div>
+              <div class="keybind-row">
+                <span>OFFスイッチトリガー</span>
+                <span class="key-badge" id="key-trigger-off" onclick="listenKey('off')">Space</span>
+              </div>
+              <div class="keybind-row">
+                <span>接近放送再生</span>
+                <span class="key-badge" id="key-trigger-sekkin" onclick="listenKey('sekkin')">KeyQ</span>
+              </div>
+              <div class="keybind-row">
+                <span>駅名・番線放送再生</span>
+                <span class="key-badge" id="key-trigger-bansen" onclick="listenKey('bansen')">KeyW</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- データバックアップ・復元 -->
+          <div class="md-card">
+            <div class="md-card-header">
+              <h3 class="md-card-title">バックアップとデータインポート</h3>
+              <p class="md-card-subtitle">すべての路線・音源の一括圧縮</p>
+            </div>
+            <div class="md-card-content" style="display:flex; flex-direction:column; gap:8px;">
+              <button class="md-btn outlined ripple-surface" onclick="exportDataZip()">
+                <span class="material-icons">compress</span>ZIPバックアップを作成
+              </button>
+              <button class="md-btn outlined ripple-surface" onclick="triggerZipFileInput()">
+                <span class="material-icons">unarchive</span>ZIPバックアップを復元
+              </button>
+              <input type="file" id="zip-file-selector" accept=".zip" style="display:none;" onchange="handleZipImport(event)">
+
+              <hr style="border:none; border-top:1px solid var(--md-divider); margin: 8px 0;">
+
+              <button class="md-btn outlined ripple-surface" onclick="exportRoutesJson()">
+                <span class="material-icons">download</span>路線情報のJSONエクスポート
+              </button>
+              <button class="md-btn outlined ripple-surface" onclick="triggerJsonFileInput()">
+                <span class="material-icons">upload</span>路線情報のJSONインポート
+              </button>
+              <input type="file" id="json-file-selector" accept=".json" style="display:none;" onchange="handleJsonImport(event)">
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ==========================================
+       BOTTOM NAVIGATION BAR
+       ========================================== -->
+  <footer class="md-nav-bar">
+    <div class="md-nav-bar-item active" id="nav-item-player" onclick="switchMainTab('player')">
+      <span class="material-icons">play_circle_filled</span>
+      <span>プレイヤー</span>
+    </div>
+    <div class="md-nav-bar-item" id="nav-item-routes" onclick="switchMainTab('routes')">
+      <span class="material-icons">alt_route</span>
+      <span>路線・駅</span>
+    </div>
+    <div class="md-nav-bar-item" id="nav-item-library" onclick="switchMainTab('library')">
+      <span class="material-icons">folder_open</span>
+      <span>音源</span>
+    </div>
+    <div class="md-nav-bar-item" id="nav-item-settings" onclick="switchMainTab('settings')">
+      <span class="material-icons">settings</span>
+      <span>設定</span>
+    </div>
+  </footer>
+
+  <!-- ==========================================
+       MODAL DIALOG: 新規/編集 路線・駅ダイアログ
+       ========================================== -->
+  <div class="md-dialog-overlay" id="route-dialog">
+    <div class="md-dialog">
+      <div class="md-dialog-title" id="route-dialog-title">路線情報の登録</div>
+      <div class="md-dialog-content" style="display: flex; flex-direction: column; gap: 12px;">
+        
+        <div class="md-text-field outlined">
+          <input type="text" id="dialog-route-name" placeholder=" ">
+          <label for="dialog-route-name">路線名</label>
+        </div>
+
+        <div style="display: flex; align-items: center; gap: 16px; margin-top: 8px;">
+          <span style="font-size:14px; color:var(--md-on-surface-medium);">路線カラー:</span>
+          <input type="color" id="dialog-route-color" value="#6200ee" style="width:50px; height:36px; border:none; cursor:pointer;">
+        </div>
+
+        <!-- 路線マーク（アイコン用1:1または簡易画像） -->
+        <div style="margin-top: 8px;">
+          <span style="font-size: 13px; color:var(--md-on-surface-medium); display:block; margin-bottom:4px;">路線アイコン画像(PNG)</span>
+          <button class="md-btn outlined ripple-surface" onclick="triggerRouteIconSelect()">画像を選択</button>
+          <input type="file" id="route-icon-selector" accept=".png" style="display:none;" onchange="handleRouteIconSelected(event)">
+          <div style="margin-top:8px; font-size:11px;" id="route-icon-info">未選択 (デフォルトを使用)</div>
+        </div>
+
+      </div>
+      <div class="md-dialog-actions">
+        <button class="md-btn text ripple-surface" onclick="closeRouteDialog()">キャンセル</button>
+        <button class="md-btn text ripple-surface" onclick="saveRouteFromDialog()">保存する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       MODAL DIALOG: 駅詳細 / 番線追加編集ダイアログ
+       ========================================== -->
+  <div class="md-dialog-overlay" id="station-dialog">
+    <div class="md-dialog">
+      <div class="md-dialog-title" id="station-dialog-title">駅情報の編集</div>
+      <div class="md-dialog-content" style="display: flex; flex-direction: column; gap: 12px;">
+        
+        <div class="md-text-field outlined">
+          <input type="text" id="dialog-station-name" placeholder=" ">
+          <label for="dialog-station-name">駅名</label>
+        </div>
+
+        <div class="md-text-field outlined">
+          <input type="text" id="dialog-station-bansen" placeholder=" " value="1番線">
+          <label for="dialog-station-bansen">番線名（例：1番線, 下りホーム）</label>
+        </div>
+
+        <!-- 駅名標メーカー作成のSE-6型駅名標 (1:3 PNG) 画像ピッカー -->
+        <div style="border: 1px dashed var(--md-divider); padding: 12px; border-radius: 4px; margin-top: 8px;">
+          <span style="font-weight:500; font-size: 13px; display:block; margin-bottom:4px;">SE-6型駅名標画像のアップロード</span>
+          <p style="font-size:11px; margin-bottom:8px;">駅名標メーカー等で作成した縦横比 1:3 のPNG画像を読み込んでください。</p>
+          <button class="md-btn outlined ripple-surface" style="width:100%;" onclick="triggerSignboardFileSelect()">
+            <span class="material-icons">add_photo_alternate</span>PNG画像をインポート
+          </button>
+          <input type="file" id="signboard-file-selector" accept=".png" style="display:none;" onchange="handleSignboardSelected(event)">
+          <div id="dialog-signboard-preview" style="margin-top:8px; aspect-ratio:3/1; background-color:#eee; display:flex; align-items:center; justify-content:center; overflow:hidden;">
+            <span style="font-size:12px; color:#777;">未登録</span>
+          </div>
+        </div>
+
+        <!-- 音声フォルダごとの音源割り当て -->
+        <h4 style="font-size:14px; font-weight:500; margin-top:12px;">割り当て音声設定</h4>
+        
+        <div class="md-select-container">
+          <label style="font-size:11px; display:block; margin-bottom:2px;">接近放送 (sekkin)</label>
+          <select class="md-select" id="assign-sekkin-select"></select>
+        </div>
+        
+        <div class="md-select-container" style="margin-top:8px;">
+          <label style="font-size:11px; display:block; margin-bottom:2px;">メロディ (melody)</label>
+          <select class="md-select" id="assign-melody-select"></select>
+        </div>
+
+        <div class="md-select-container" style="margin-top:8px;">
+          <label style="font-size:11px; display:block; margin-bottom:2px;">駅名番線放送 (bansen)</label>
+          <select class="md-select" id="assign-bansen-select"></select>
+        </div>
+
+        <div class="md-select-container" style="margin-top:8px;">
+          <label style="font-size:11px; display:block; margin-bottom:2px;">発車放送 (hassya)</label>
+          <select class="md-select" id="assign-hassya-select"></select>
+        </div>
+
+      </div>
+      <div class="md-dialog-actions">
+        <button class="md-btn text ripple-surface" onclick="closeStationDialog()">キャンセル</button>
+        <button class="md-btn text ripple-surface" onclick="saveStationFromDialog()">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       MODAL DIALOG: リネーム確認ダイアログ
+       ========================================== -->
+  <div class="md-dialog-overlay" id="rename-dialog">
+    <div class="md-dialog">
+      <div class="md-dialog-title">音源のリネーム</div>
+      <div class="md-dialog-content">
+        <div class="md-text-field outlined">
+          <input type="text" id="rename-input-field" placeholder=" ">
+          <label for="rename-input-field">新しい名前</label>
+        </div>
+      </div>
+      <div class="md-dialog-actions">
+        <button class="md-btn text ripple-surface" onclick="closeRenameDialog()">キャンセル</button>
+        <button class="md-btn text ripple-surface" onclick="confirmRename()">適用する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       MODAL DIALOG: アラート / メッセージボックス
+       ========================================== -->
+  <div class="md-dialog-overlay" id="alert-dialog">
+    <div class="md-dialog">
+      <div class="md-dialog-title" id="alert-title">通知</div>
+      <div class="md-dialog-content" id="alert-message">メッセージ</div>
+      <div class="md-dialog-actions">
+        <button class="md-btn text ripple-surface" id="alert-ok-btn" onclick="closeAlertDialog()">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       BOTTOM SHEET: 駅一覧から選択するボトムシート
+       ========================================== -->
+  <div class="md-bottom-sheet-scrim" id="bottom-sheet-scrim" onclick="closeBottomSheet()"></div>
+  <div class="md-bottom-sheet" id="station-list-bottom-sheet">
+    <div class="md-bottom-sheet-header">
+      <h3 style="font-size:16px; font-weight:500;" id="bottom-sheet-route-title">路線名</h3>
+      <button class="md-icon-btn ripple-surface" onclick="closeBottomSheet()">
+        <span class="material-icons">close</span>
+      </button>
+    </div>
+    <div class="md-bottom-sheet-content">
+      <!-- 編集、駅の追加、および駅・番線詳細のドリルダウン選択ボタン -->
+      <div style="display:flex; gap:8px; margin-bottom:12px;">
+        <button class="md-btn filled ripple-surface" style="flex:1;" onclick="openNewStationDialog()">
+          <span class="material-icons">add</span>駅・番線追加
+        </button>
+        <button class="md-btn outlined ripple-surface" onclick="deleteRouteConfirm()">
+          <span class="material-icons">delete</span>この路線を削除
+        </button>
+      </div>
+      <div class="md-list" id="bottom-sheet-station-list">
+        <!-- 駅一覧が入ります -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       JAVASCRIPT APPLICATIONS & SOUND ENGINE
+       ========================================== -->
+  <script>
+    // Global Constants / App IDs
+    const DB_NAME = "TetsuDoProDB";
+    const DB_VERSION = 1;
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-tetsudo-pro';
+
+    // App Local State variables
+    let db;
+    let config = {
+      sequenceType: 'utsunomiya', // utsunomiya, tachikawa, normal
+      delayOffset: 1.0,           // Seconds
+      reverbEnabled: true,
+      reverbMix: 0.4,
+      reverbTime: 0.3,
+      doorOpenId: '',             // Selected Door Open ID
+      doorCloseId: '',            // Selected Door Close ID
+      keys: {
+        on: 'Enter',
+        off: ' ', // Space
+        sekkin: 'q',
+        bansen: 'w'
+      }
+    };
+    let activeRouteId = null;
+    let activeStationId = null; // 駅(番線)のユニークID
+    let selectedRouteIconBase64 = null;
+    let selectedSignboardBase64 = null;
+
+    let routes = [];
+    let libraryFiles = {
+      sekkin: [],
+      melody: [],
+      bansen: [],
+      hassya: [],
+      door: []
+    };
+    let currentLibraryFolder = "sekkin";
+
+    // Dynamic key listener tracking state
+    let activeKeyListenerTarget = null;
+
+    // Web Audio Engine Context
+    let audioCtx = null;
+    let activeSourceNode = null;
+    let activeAnnouncementSourceNode = null;
+    let melodyBuffer = null;
+    let announceBuffer = null;
+    
+    // Audio engine nodes for effects
+    let mainGainNode = null;
+    let reverbGainNode = null;
+    let delayNode = null;
+
+    // Sequece timing logic control variables
+    let isMelodyPlaying = false;
+    let isAnnouncementPlaying = false;
+    let melodyStartAbsoluteTime = 0;
+    let activeMelodyLoop = false;
+
+    // Initialization
+    window.onload = function() {
+      initDatabase();
+      setupLayoutInteractions();
+      setupPhysicalSwitches();
+      setupKeyListeners();
+    };
+
+    // ==========================================
+    // 1. DATABASE & CONFIG (IndexedDB)
+    // ==========================================
+    function initDatabase() {
+      const request = indexedDB.open(DB_NAME, DB_VERSION);
+      
+      request.onupgradeneeded = function(event) {
+        const database = event.target.result;
+        
+        // Routes Store
+        if (!database.objectStoreNames.contains('routes')) {
+          database.createObjectStore('routes', { keyPath: 'id', autoIncrement: true });
+        }
+        
+        // Sound files storage store
+        if (!database.objectStoreNames.contains('sounds')) {
+          database.createObjectStore('sounds', { keyPath: 'id', autoIncrement: true });
+        }
+
+        // App Configurations Store
+        if (!database.objectStoreNames.contains('config')) {
+          database.createObjectStore('config', { keyPath: 'id' });
+        }
+      };
+
+      request.onsuccess = function(event) {
+        db = event.target.result;
+        loadConfig();
+        loadRoutes();
+        loadLibraryFiles();
+      };
+
+      request.onerror = function() {
+        showCustomAlert("起動エラー", "データベースの初期化に失敗しました。");
+      };
+    }
+
+    function loadConfig() {
+      const transaction = db.transaction(['config'], 'readonly');
+      const store = transaction.objectStore('config');
+      const request = store.get('app_config');
+
+      request.onsuccess = function() {
+        if (request.result) {
+          // Merge newly added keys smoothly
+          config = Object.assign({}, config, request.result.data);
+          applyUiConfigValues();
+        } else {
+          // Save default config
+          saveConfigToDb();
+        }
+      };
+    }
+
+    function saveConfigToDb() {
+      const transaction = db.transaction(['config'], 'readwrite');
+      const store = transaction.objectStore('config');
+      store.put({ id: 'app_config', data: config });
+    }
+
+    function applyUiConfigValues() {
+      document.getElementById('setting-sequence-type').value = config.sequenceType || 'utsunomiya';
+      document.getElementById('setting-delay-offset').value = config.delayOffset || 1.0;
+      document.getElementById('setting-reverb-enabled').checked = config.reverbEnabled !== false;
+      document.getElementById('setting-reverb-mix').value = config.reverbMix !== undefined ? config.reverbMix : 0.4;
+      document.getElementById('setting-reverb-time').value = config.reverbTime !== undefined ? config.reverbTime : 0.3;
+
+      document.getElementById('key-trigger-on').textContent = config.keys.on || 'Enter';
+      document.getElementById('key-trigger-off').textContent = config.keys.off === ' ' ? 'Space' : config.keys.off;
+      document.getElementById('key-trigger-sekkin').textContent = config.keys.sekkin || 'KeyQ';
+      document.getElementById('key-trigger-bansen').textContent = config.keys.bansen || 'KeyW';
+
+      updatePlaybackSeqText();
+    }
+
+    function saveAppConfig() {
+      config.sequenceType = document.getElementById('setting-sequence-type').value;
+      config.delayOffset = parseFloat(document.getElementById('setting-delay-offset').value) || 0;
+      config.reverbEnabled = document.getElementById('setting-reverb-enabled').checked;
+      config.reverbMix = parseFloat(document.getElementById('setting-reverb-mix').value);
+      config.reverbTime = parseFloat(document.getElementById('setting-reverb-time').value);
+      
+      saveConfigToDb();
+      updatePlaybackSeqText();
+
+      // Web Audioノード接続を即座に再構成し、ミュート状態・バグを修正
+      if (audioCtx) {
+        setupAudioNodes();
+      }
+    }
+
+    function saveDoorSoundConfig() {
+      config.doorOpenId = document.getElementById('player-door-open-select').value;
+      config.doorCloseId = document.getElementById('player-door-close-select').value;
+      saveConfigToDb();
+    }
+
+    function updatePlaybackSeqText() {
+      let typeText = "ノーマル";
+      if (config.sequenceType === 'utsunomiya') typeText = "宇都宮式 (Beta)";
+      if (config.sequenceType === 'tachikawa') typeText = "立川式";
+      document.getElementById('playback-seq-title').textContent = `再生方式: ${typeText} (ディレイ: ${config.delayOffset}秒)`;
+    }
+
+    // ==========================================
+    // 2. ROUTE & STATION MANAGEMENT (IndexedDB)
+    // ==========================================
+    function loadRoutes() {
+      const transaction = db.transaction(['routes'], 'readonly');
+      const store = transaction.objectStore('routes');
+      const request = store.getAll();
+
+      request.onsuccess = function() {
+        routes = request.result || [];
+        renderRoutesGrid();
+        populateStationDialogSelectors();
+      };
+    }
+
+    function renderRoutesGrid() {
+      const grid = document.getElementById('routes-grid');
+      grid.innerHTML = "";
+
+      if (routes.length === 0) {
+        grid.innerHTML = `<p style="padding:16px; color:var(--md-on-surface-medium);">登録された路線がありません。新規路線を追加してください。</p>`;
+        return;
+      }
+
+      routes.forEach(route => {
+        const card = document.createElement('div');
+        card.className = "md-card elevated";
+        card.style.borderLeft = `6px solid ${route.color || 'var(--md-primary)'}`;
+
+        // Route icon rendering
+        let iconHtml = `<span class="material-icons" style="font-size:36px; color:${route.color}">train</span>`;
+        if (route.icon) {
+          iconHtml = `<img src="${route.icon}" style="width:36px; height:36px; border-radius:4px; object-fit:cover;">`;
+        }
+
+        card.innerHTML = `
+          <div class="md-card-header" style="display:flex; align-items:center; gap:16px; cursor:pointer;" onclick="showBottomSheetForRoute(${route.id})">
+            ${iconHtml}
+            <div style="flex:1;">
+              <h3 class="md-card-title">${route.name}</h3>
+              <p class="md-card-subtitle">登録駅数: ${route.stations ? route.stations.length : 0}</p>
+            </div>
+          </div>
+          <div class="md-card-actions">
+            <button class="md-btn text ripple-surface" onclick="openEditRouteDialog(${route.id})">路線編集</button>
+            <button class="md-btn text ripple-surface" onclick="showBottomSheetForRoute(${route.id})">駅・番線を表示</button>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    // ==========================================
+    // 3. SOUND LIBRARY INTERACTION (IndexedDB)
+    // ==========================================
+    function loadLibraryFiles() {
+      const transaction = db.transaction(['sounds'], 'readonly');
+      const store = transaction.objectStore('sounds');
+      const request = store.getAll();
+
+      request.onsuccess = function() {
+        const allSounds = request.result || [];
+        libraryFiles = {
+          sekkin: [],
+          melody: [],
+          bansen: [],
+          hassya: [],
+          door: []
+        };
+        
+        allSounds.forEach(sound => {
+          if (libraryFiles[sound.folder]) {
+            libraryFiles[sound.folder].push(sound);
+          }
+        });
+        
+        renderLibraryList();
+        populateStationDialogSelectors();
+        populatePlayerDoorSelectors();
+      };
+    }
+
+    function renderLibraryList() {
+      const listEl = document.getElementById('library-audio-list');
+      listEl.innerHTML = "";
+
+      const currentFiles = libraryFiles[currentLibraryFolder] || [];
+      if (currentFiles.length === 0) {
+        listEl.innerHTML = `<div style="padding:16px; font-size:13px; color:var(--md-on-surface-medium);">このフォルダに音源はインポートされていません。</div>`;
+        return;
+      }
+
+      currentFiles.forEach(file => {
+        const item = document.createElement('div');
+        item.className = "md-list-item ripple-surface ripple-dark";
+        item.innerHTML = `
+          <span class="material-icons" style="color:var(--md-primary);">music_note</span>
+          <div class="md-list-item-text" onclick="previewLibrarySound('${currentLibraryFolder}', ${file.id})">
+            <span class="md-list-item-primary">${file.name}</span>
+            <span class="md-list-item-secondary">${file.type || 'audio'}</span>
+          </div>
+          <div class="md-list-item-meta">
+            <button class="md-icon-btn ripple-surface ripple-dark" title="試聴" onclick="previewLibrarySound('${currentLibraryFolder}', ${file.id})">
+              <span class="material-icons">play_arrow</span>
+            </button>
+            <button class="md-icon-btn ripple-surface ripple-dark" title="リネーム" onclick="openRenameDialog('${currentLibraryFolder}', ${file.id})">
+              <span class="material-icons">edit</span>
+            </button>
+            <button class="md-icon-btn ripple-surface ripple-dark" style="color:var(--md-error);" title="削除" onclick="deleteSoundConfirm(${file.id})">
+              <span class="material-icons">delete</span>
+            </button>
+          </div>
+        `;
+        listEl.appendChild(item);
+      });
+    }
+
+    function switchLibraryFolder(folder, tabElement) {
+      currentLibraryFolder = folder;
+      document.getElementById('library-current-folder-title').textContent = `フォルダ: ${folder}`;
+      
+      const parent = tabElement.parentElement;
+      parent.querySelectorAll('.md-tab').forEach(tab => tab.classList.remove('active'));
+      tabElement.classList.add('active');
+
+      renderLibraryList();
+    }
+
+    function triggerAudioFileInput() {
+      document.getElementById('audio-file-selector').click();
+    }
+
+    function handleAudioImport(event) {
+      const files = event.target.files;
+      if (!files || files.length === 0) return;
+
+      let remaining = files.length;
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        
+        // Extension security check
+        const ext = file.name.split('.').pop().toLowerCase();
+        if (!['mp3', 'ogg', 'm4a', 'wav'].includes(ext)) {
+          showCustomAlert("非対応フォーマット", `${file.name} は対応していません。mp3, ogg, m4a, wavをご使用ください。`);
+          remaining--;
+          if (remaining === 0) {
+            loadLibraryFiles();
+          }
+          continue;
+        }
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          // トランザクションをFileReader非同期完了時のイベントループ内で開始して実行する
+          const transaction = db.transaction(['sounds'], 'readwrite');
+          const store = transaction.objectStore('sounds');
+
+          const soundData = {
+            name: file.name.substring(0, file.name.lastIndexOf('.')) || file.name,
+            folder: currentLibraryFolder,
+            type: file.type,
+            data: e.target.result // ArrayBuffer
+          };
+
+          const addReq = store.add(soundData);
+          addReq.onsuccess = function() {
+            remaining--;
+            if (remaining === 0) {
+              showCustomAlert("インポート完了", `${files.length}個の音源を ${currentLibraryFolder} へ読み込みました。`);
+              loadLibraryFiles();
+            }
+          };
+          addReq.onerror = function() {
+            remaining--;
+            if (remaining === 0) {
+              loadLibraryFiles();
+            }
+          };
+        };
+        reader.readAsArrayBuffer(file);
+      }
+    }
+
+    // Rename
+    let targetRenameFolder = null;
+    let targetRenameId = null;
+
+    function openRenameDialog(folder, id) {
+      targetRenameFolder = folder;
+      targetRenameId = id;
+      
+      const files = libraryFiles[folder] || [];
+      const file = files.find(f => f.id === id);
+      if (file) {
+        document.getElementById('rename-input-field').value = file.name;
+        document.getElementById('rename-dialog').classList.add('active');
+      }
+    }
+
+    function closeRenameDialog() {
+      document.getElementById('rename-dialog').classList.remove('active');
+    }
+
+    function confirmRename() {
+      const newName = document.getElementById('rename-input-field').value.trim();
+      if (!newName) return;
+
+      const transaction = db.transaction(['sounds'], 'readwrite');
+      const store = transaction.objectStore('sounds');
+      
+      const getReq = store.get(targetRenameId);
+      getReq.onsuccess = function() {
+        const record = getReq.result;
+        if (record) {
+          record.name = newName;
+          store.put(record).onsuccess = function() {
+            closeRenameDialog();
+            loadLibraryFiles();
+          };
+        }
+      };
+    }
+
+    function deleteSoundConfirm(id) {
+      if (confirm("この音源をライブラリから削除しますか？駅に割り当てられている場合は再生できなくなります。")) {
+        const transaction = db.transaction(['sounds'], 'readwrite');
+        const store = transaction.objectStore('sounds');
+        store.delete(id).onsuccess = function() {
+          loadLibraryFiles();
+        };
+      }
+    }
+
+    // ==========================================
+    // 4. SOUND ENGINE & WEB AUDIO (立川・宇都宮式)
+    // ==========================================
+    function getAudioContext() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        setupAudioNodes();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function setupAudioNodes() {
+      if (!audioCtx) return;
+
+      // 接続バグを回避するため、以前の接続をすべてきれいに解除
+      if (mainGainNode) {
+        try { mainGainNode.disconnect(); } catch(e) {}
+      }
+      if (reverbGainNode) {
+        try { reverbGainNode.disconnect(); } catch(e) {}
+      }
+      if (delayNode) {
+        try { delayNode.disconnect(); } catch(e) {}
+      }
+
+      mainGainNode = audioCtx.createGain();
+      mainGainNode.gain.value = 1.0;
+
+      // Echo / Reverb node setup
+      reverbGainNode = audioCtx.createGain();
+      reverbGainNode.gain.value = config.reverbEnabled ? config.reverbMix : 0.0;
+
+      delayNode = audioCtx.createDelay(2.0);
+      delayNode.delayTime.value = config.reverbTime;
+
+      const delayFeedback = audioCtx.createGain();
+      delayFeedback.gain.value = 0.3; // Feedback decay
+
+      // Delay chain connect
+      delayNode.connect(delayFeedback);
+      delayFeedback.connect(delayNode);
+
+      // Node connections
+      mainGainNode.connect(audioCtx.destination);
+      
+      if (config.reverbEnabled) {
+        mainGainNode.connect(delayNode);
+        delayNode.connect(reverbGainNode);
+        reverbGainNode.connect(audioCtx.destination);
+      }
+    }
+
+    // Load sound from indexedDB and return a promise with AudioBuffer
+    function fetchAudioBufferFromDb(soundId) {
+      return new Promise((resolve, reject) => {
+        if (!soundId) {
+          resolve(null);
+          return;
+        }
+
+        const transaction = db.transaction(['sounds'], 'readonly');
+        const store = transaction.objectStore('sounds');
+        const request = store.get(parseInt(soundId));
+
+        request.onsuccess = function() {
+          const record = request.result;
+          if (!record || !record.data) {
+            resolve(null);
+            return;
+          }
+
+          const ctx = getAudioContext();
+          // We must decode every time to prevent detached arrayBuffer errors on reuse
+          ctx.decodeAudioData(record.data.slice(0), (buffer) => {
+            resolve({ buffer: buffer, name: record.name });
+          }, (err) => {
+            reject(err);
+          });
+        };
+
+        request.onerror = function() {
+          reject("DBエラー");
+        };
+      });
+    }
+
+    // Physical button switch interactions
+    function setupPhysicalSwitches() {
+      const onBtn = document.getElementById('physical-on-btn');
+      const offBtn = document.getElementById('physical-off-btn');
+
+      onBtn.addEventListener('mousedown', () => {
+        onBtn.classList.add('depressed');
+        triggerOnSequence();
+      });
+      onBtn.addEventListener('mouseup', () => onBtn.classList.remove('depressed'));
+      onBtn.addEventListener('mouseleave', () => onBtn.classList.remove('depressed'));
+
+      // Touch alternatives
+      onBtn.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        onBtn.classList.add('depressed');
+        triggerOnSequence();
+      });
+      onBtn.addEventListener('touchend', () => onBtn.classList.remove('depressed'));
+
+      offBtn.addEventListener('mousedown', () => {
+        offBtn.classList.add('depressed');
+        triggerOffSequence();
+      });
+      offBtn.addEventListener('mouseup', () => offBtn.classList.remove('depressed'));
+      offBtn.addEventListener('mouseleave', () => offBtn.classList.remove('depressed'));
+
+      offBtn.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        offBtn.classList.add('depressed');
+        triggerOffSequence();
+      });
+      offBtn.addEventListener('touchend', () => offBtn.classList.remove('depressed'));
+    }
+
+    // Dynamic sequence triggers
+    async function triggerOnSequence() {
+      getAudioContext();
+      
+      // Get selected station info
+      const station = getActiveStation();
+      if (!station) {
+        showCustomAlert("路線・駅未選択", "プレイヤーで動作させる駅を「路線・駅一覧」から選択してください。");
+        return;
+      }
+
+      if (isMelodyPlaying) return;
+
+      // Stop previous sounds cleanly
+      stopActiveAudio();
+
+      try {
+        const soundData = await fetchAudioBufferFromDb(station.melodyId);
+        if (!soundData) {
+          showCustomAlert("音源がありません", "メロディ(melody)音源が駅に設定されていません。");
+          return;
+        }
+
+        const buffer = soundData.buffer;
+        document.getElementById('cur-melody-name').textContent = soundData.name;
+        document.getElementById('led-melody').classList.add('active');
+        isMelodyPlaying = true;
+
+        // Start playing melody loop
+        const ctx = getAudioContext();
+        activeSourceNode = ctx.createBufferSource();
+        activeSourceNode.buffer = buffer;
+        activeSourceNode.loop = true; // Always loop while ON is held active
+        
+        activeSourceNode.connect(mainGainNode);
+        activeSourceNode.start(0);
+        melodyStartAbsoluteTime = ctx.currentTime;
+        
+        updateProgressBar(buffer.duration);
+      } catch (err) {
+        console.error(err);
+        showCustomAlert("音声エラー", "メロディファイルの再生処理に失敗しました。");
+      }
+    }
+
+    function triggerOffSequence() {
+      if (!isMelodyPlaying) return;
+
+      const station = getActiveStation();
+      const ctx = getAudioContext();
+      const delayOffset = config.delayOffset || 0;
+
+      // Determine sequence behaviour
+      if (config.sequenceType === 'tachikawa') {
+        // 【立川式】: 
+        // 1. メロディは区切れの良いところ（小節・コーラス終了）まで流れ切って自然終了
+        if (activeSourceNode) {
+          activeSourceNode.loop = false;
+          
+          const currentPlaybackTime = ctx.currentTime - melodyStartAbsoluteTime;
+          const remainingTime = activeSourceNode.buffer.duration - (currentPlaybackTime % activeSourceNode.buffer.duration);
+          
+          const finalStopTime = ctx.currentTime + remainingTime;
+          activeSourceNode.stop(finalStopTime);
+
+          const savedNode = activeSourceNode;
+          setTimeout(() => {
+            if (activeSourceNode === savedNode) {
+              document.getElementById('led-melody').classList.remove('active');
+              isMelodyPlaying = false;
+            }
+          }, remainingTime * 1000);
+        }
+
+        // 2. OFFを押したら、戸閉放送はメロディ終わりを待たずにすぐ流れる（ディレイ・オフセット秒だけ待つ）
+        setTimeout(() => {
+          playStationAnnouncement(station.hassyaId);
+        }, delayOffset * 1000);
+
+      } else if (config.sequenceType === 'utsunomiya') {
+        // 【宇都宮式 (Beta)】: OFFでループ解除。メロディが完全に鳴り終わった後に、ディレイ秒待機して戸閉放送
+        if (activeSourceNode) {
+          activeSourceNode.loop = false;
+          
+          const currentPlaybackTime = ctx.currentTime - melodyStartAbsoluteTime;
+          const remainingTime = activeSourceNode.buffer.duration - (currentPlaybackTime % activeSourceNode.buffer.duration);
+          
+          const finalStopTime = ctx.currentTime + remainingTime;
+          activeSourceNode.stop(finalStopTime);
+
+          setTimeout(() => {
+            document.getElementById('led-melody').classList.remove('active');
+            isMelodyPlaying = false;
+          }, remainingTime * 1000);
+
+          // メロディ終了の瞬間からディレイ秒後に放送開始
+          setTimeout(() => {
+            playStationAnnouncement(station.hassyaId);
+          }, (remainingTime + delayOffset) * 1000);
+        }
+      } else {
+        // 【ノーマル式】: 即時停止、ディレイ秒待機後に戸閉放送開始
+        stopActiveAudioOnlyMelody();
+        document.getElementById('led-melody').classList.remove('active');
+        isMelodyPlaying = false;
+
+        setTimeout(() => {
+          playStationAnnouncement(station.hassyaId);
+        }, delayOffset * 1000);
+      }
+    }
+
+    async function playStationAnnouncement(hassyaId) {
+      if (!hassyaId) return;
+
+      try {
+        const soundData = await fetchAudioBufferFromDb(hassyaId);
+        if (!soundData) return;
+
+        const buffer = soundData.buffer;
+        document.getElementById('cur-announcement-name').textContent = soundData.name;
+        document.getElementById('led-hassya').classList.add('active');
+        isAnnouncementPlaying = true;
+
+        const ctx = getAudioContext();
+        activeAnnouncementSourceNode = ctx.createBufferSource();
+        activeAnnouncementSourceNode.buffer = buffer;
+        activeAnnouncementSourceNode.connect(mainGainNode);
+        activeAnnouncementSourceNode.start(0);
+
+        activeAnnouncementSourceNode.onended = () => {
+          document.getElementById('led-hassya').classList.remove('active');
+          document.getElementById('cur-announcement-name').textContent = "なし";
+          isAnnouncementPlaying = false;
+        };
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function triggerManualSound(folderType) {
+      const station = getActiveStation();
+      if (!station) {
+        showCustomAlert("未選択", "駅を選択してください。");
+        return;
+      }
+
+      let soundId = null;
+      if (folderType === 'sekkin') soundId = station.sekkinId;
+      if (folderType === 'bansen') soundId = station.bansenId;
+      if (folderType === 'melody') {
+        triggerOnSequence();
+        return;
+      }
+      if (folderType === 'hassya') soundId = station.hassyaId;
+
+      if (soundId) {
+        playManualTrackDirect(soundId);
+      } else {
+        showCustomAlert("音源なし", `この駅には ${folderType} 音源が紐づけられていません。`);
+      }
+    }
+
+    async function playManualTrackDirect(soundId) {
+      try {
+        const soundData = await fetchAudioBufferFromDb(soundId);
+        if (!soundData) return;
+
+        const ctx = getAudioContext();
+        const source = ctx.createBufferSource();
+        source.buffer = soundData.buffer;
+        source.connect(mainGainNode);
+        source.start(0);
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    // Dynamic library list playback preview
+    let activePreviewSource = null;
+    async function previewLibrarySound(folder, soundId) {
+      getAudioContext();
+      if (activePreviewSource) {
+        try { activePreviewSource.stop(); } catch(e) {}
+      }
+
+      try {
+        const soundData = await fetchAudioBufferFromDb(soundId);
+        if (!soundData) return;
+
+        const ctx = getAudioContext();
+        activePreviewSource = ctx.createBufferSource();
+        activePreviewSource.buffer = soundData.buffer;
+        activePreviewSource.connect(mainGainNode);
+        activePreviewSource.start(0);
+      } catch (e) {
+        showCustomAlert("エラー", "再生に失敗しました。");
+      }
+    }
+
+    // Stop operations
+    function stopActiveAudio() {
+      if (activeSourceNode) {
+        try { activeSourceNode.stop(); } catch(e) {}
+        activeSourceNode = null;
+      }
+      if (activeAnnouncementSourceNode) {
+        try { activeAnnouncementSourceNode.stop(); } catch(e) {}
+        activeAnnouncementSourceNode = null;
+      }
+      document.getElementById('led-melody').classList.remove('active');
+      document.getElementById('led-hassya').classList.remove('active');
+      document.getElementById('cur-melody-name').textContent = "なし";
+      document.getElementById('cur-announcement-name').textContent = "なし";
+      isMelodyPlaying = false;
+      isAnnouncementPlaying = false;
+    }
+
+    function stopActiveAudioOnlyMelody() {
+      if (activeSourceNode) {
+        try { activeSourceNode.stop(); } catch(e) {}
+        activeSourceNode = null;
+      }
+      document.getElementById('cur-melody-name').textContent = "なし";
+    }
+
+    // Progressbar animation update
+    function updateProgressBar(duration) {
+      const bar = document.getElementById('player-progress');
+      bar.style.width = '0%';
+      
+      let start = null;
+      function step(timestamp) {
+        if (!start) start = timestamp;
+        const progress = (timestamp - start) / 1000;
+        const percent = Math.min(100, (progress / duration) * 100);
+        
+        if (isMelodyPlaying) {
+          bar.style.width = `${percent % 100}%`;
+          requestAnimationFrame(step);
+        } else {
+          bar.style.width = '0%';
+        }
+      }
+      requestAnimationFrame(step);
+    }
+
+    // ==========================================
+    // 5. VEHICLE DOOR SOUNDS (USER MP3 METHOD)
+    // ==========================================
+    async function playDoorSound(action) {
+      // Get selected door sound ID from player quick selectors
+      const selectId = action === 'open' ? 'player-door-open-select' : 'player-door-close-select';
+      const soundId = document.getElementById(selectId).value;
+
+      if (!soundId) {
+        showCustomAlert("音源が未設定です", `ライブラリの「door」フォルダに音声ファイル(mp3等)を登録し、プレイヤー画面でドア音をアサインしてください。`);
+        return;
+      }
+
+      getAudioContext();
+
+      try {
+        const soundData = await fetchAudioBufferFromDb(soundId);
+        if (!soundData) return;
+
+        const ctx = getAudioContext();
+        const source = ctx.createBufferSource();
+        source.buffer = soundData.buffer;
+        source.connect(mainGainNode);
+        source.start(0);
+      } catch (err) {
+        console.error(err);
+        showCustomAlert("再生エラー", "ドア音声の再生に失敗しました。");
+      }
+    }
+
+    // ==========================================
+    // 6. LAYOUT NAVIGATION & INTERACTION
+    // ==========================================
+    function setupLayoutInteractions() {
+      // Menu drawer
+      const toggle = document.getElementById('menu-drawer-toggle');
+      const drawer = document.getElementById('side-drawer');
+      toggle.addEventListener('click', () => {
+        drawer.classList.toggle('active');
+      });
+
+      // Close drawer on tap outside
+      document.addEventListener('click', (e) => {
+        if (window.innerWidth <= 900) {
+          if (!drawer.contains(e.target) && !toggle.contains(e.target)) {
+            drawer.classList.remove('active');
+          }
+        }
+      });
+
+      // Dark Mode toggle
+      const themeBtn = document.getElementById('theme-btn');
+      const themeIcon = document.getElementById('theme-icon');
+      themeBtn.addEventListener('click', () => {
+        const theme = document.body.getAttribute('data-theme');
+        if (theme === 'light') {
+          document.body.setAttribute('data-theme', 'dark');
+          themeIcon.textContent = "light_mode";
+        } else {
+          document.body.setAttribute('data-theme', 'light');
+          themeIcon.textContent = "dark_mode";
+        }
+      });
+    }
+
+    function switchMainTab(tabId) {
+      // Hide all sections
+      document.querySelectorAll('.app-section').forEach(sec => sec.classList.remove('active'));
+      
+      // Active targeted section
+      const targetSec = document.getElementById(`${tabId}-section`);
+      if (targetSec) targetSec.classList.add('active');
+
+      // Update Navigation Rail Items (Desktop view)
+      document.querySelectorAll('.drawer-item').forEach(item => {
+        item.classList.remove('active');
+        if (item.getAttribute('onclick').includes(tabId)) {
+          item.classList.add('active');
+        }
+      });
+
+      // Update Bottom Bar Items (Mobile view)
+      document.querySelectorAll('.md-nav-bar-item').forEach(item => {
+        item.classList.remove('active');
+      });
+      const activeNav = document.getElementById(`nav-item-${tabId}`);
+      if (activeNav) activeNav.classList.add('active');
+
+      // Drawer close on mob viewports
+      document.getElementById('side-drawer').classList.remove('active');
+    }
+
+    // Custom non-blocking Alert Dialog
+    function showCustomAlert(title, message) {
+      document.getElementById('alert-title').textContent = title;
+      document.getElementById('alert-message').innerHTML = message;
+      document.getElementById('alert-dialog').classList.add('active');
+    }
+
+    function closeAlertDialog() {
+      document.getElementById('alert-dialog').classList.remove('active');
+    }
+
+    // 全画面切り替え
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {
+          showCustomAlert("全画面エラー", "このデバイスでは全画面表示に対応していません。");
+        });
+      } else {
+        document.exitFullscreen();
+      }
+    }
+
+    // ==========================================
+    // 7. KEYBOARD TRIGGERS
+    // ==========================================
+    function setupKeyListeners() {
+      document.addEventListener('keydown', (e) => {
+        // Prevent trigger if input element is focused
+        if (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'SELECT') {
+          return;
+        }
+
+        // Key interception for bind settings
+        if (activeKeyListenerTarget) {
+          e.preventDefault();
+          config.keys[activeKeyListenerTarget] = e.code;
+          saveConfigToDb();
+          applyUiConfigValues();
+          activeKeyListenerTarget = null;
+          showCustomAlert("登録完了", "キーを割り当てました。");
+          return;
+        }
+
+        // Compare keys mapping
+        const pressedKey = e.code;
+        
+        // Resolve Spacebar correctly
+        const onTarget = config.keys.on === 'Space' || config.keys.on === ' ' ? 'Space' : config.keys.on;
+        const offTarget = config.keys.off === 'Space' || config.keys.off === ' ' ? 'Space' : config.keys.off;
+        
+        if (pressedKey === onTarget || e.key === config.keys.on) {
+          e.preventDefault();
+          triggerOnSequence();
+        } else if (pressedKey === offTarget || e.key === config.keys.off) {
+          e.preventDefault();
+          triggerOffSequence();
+        } else if (pressedKey === config.keys.sekkin || e.key === config.keys.sekkin) {
+          triggerManualSound('sekkin');
+        } else if (pressedKey === config.keys.bansen || e.key === config.keys.bansen) {
+          triggerManualSound('bansen');
+        }
+      });
+    }
+
+    function listenKey(target) {
+      activeKeyListenerTarget = target;
+      showCustomAlert("キー割り当て待ち", "割り当てたいキーボードのキーを何か押してください...");
+    }
+
+    // ==========================================
+    // 8. ROUTE & STATION ACTIONS (DLG / SHEET)
+    // ==========================================
+    let editingRouteId = null;
+
+    function openNewRouteDialog() {
+      editingRouteId = null;
+      document.getElementById('route-dialog-title').textContent = "新規路線の登録";
+      document.getElementById('dialog-route-name').value = "";
+      document.getElementById('dialog-route-color').value = "#6200ee";
+      selectedRouteIconBase64 = null;
+      document.getElementById('route-icon-info').textContent = "未選択 (デフォルトを使用)";
+      document.getElementById('route-dialog').classList.add('active');
+    }
+
+    function openEditRouteDialog(id) {
+      editingRouteId = id;
+      const route = routes.find(r => r.id === id);
+      if (route) {
+        document.getElementById('route-dialog-title').textContent = "路線情報の編集";
+        document.getElementById('dialog-route-name').value = route.name;
+        document.getElementById('dialog-route-color').value = route.color || "#6200ee";
+        selectedRouteIconBase64 = route.icon || null;
+        document.getElementById('route-icon-info').textContent = route.icon ? "画像が登録されています" : "未選択 (デフォルトを使用)";
+        document.getElementById('route-dialog').classList.add('active');
+      }
+    }
+
+    function closeRouteDialog() {
+      document.getElementById('route-dialog').classList.remove('active');
+    }
+
+    function triggerRouteIconSelect() {
+      document.getElementById('route-icon-selector').click();
+    }
+
+    function handleRouteIconSelected(event) {
+      const file = event.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          selectedRouteIconBase64 = e.target.result;
+          document.getElementById('route-icon-info').textContent = `選択完了: ${file.name}`;
+        };
+        reader.readAsDataURL(file);
+      }
+    }
+
+    function saveRouteFromDialog() {
+      const name = document.getElementById('dialog-route-name').value.trim();
+      const color = document.getElementById('dialog-route-color').value;
+
+      if (!name) {
+        showCustomAlert("入力不足", "路線名を入力してください。");
+        return;
+      }
+
+      const transaction = db.transaction(['routes'], 'readwrite');
+      const store = transaction.objectStore('routes');
+
+      if (editingRouteId) {
+        // Update
+        const getReq = store.get(editingRouteId);
+        getReq.onsuccess = function() {
+          const record = getReq.result;
+          if (record) {
+            record.name = name;
+            record.color = color;
+            record.icon = selectedRouteIconBase64;
+            store.put(record).onsuccess = function() {
+              closeRouteDialog();
+              loadRoutes();
+            };
+          }
+        };
+      } else {
+        // Insert
+        const newRoute = {
+          name: name,
+          color: color,
+          icon: selectedRouteIconBase64,
+          stations: []
+        };
+        store.add(newRoute).onsuccess = function() {
+          closeRouteDialog();
+          loadRoutes();
+        };
+      }
+    }
+
+    // Bottom Sheet stations panel list
+    function showBottomSheetForRoute(routeId) {
+      activeRouteId = routeId;
+      const route = routes.find(r => r.id === routeId);
+      if (!route) return;
+
+      document.getElementById('bottom-sheet-route-title').textContent = route.name;
+      
+      const listContainer = document.getElementById('bottom-sheet-station-list');
+      listContainer.innerHTML = "";
+
+      const stations = route.stations || [];
+      if (stations.length === 0) {
+        listContainer.innerHTML = `<div style="padding:16px; font-size:13px; color:var(--md-on-surface-medium);">駅・番線がありません。新規追加してください。</div>`;
+      } else {
+        stations.forEach((station, idx) => {
+          const item = document.createElement('div');
+          item.className = "md-list-item ripple-surface ripple-dark";
+          
+          let previewSignboardHtml = `<span class="material-icons" style="color:${route.color}">directions_subway</span>`;
+          if (station.signboard) {
+            previewSignboardHtml = `<img src="${station.signboard}" style="width:48px; height:16px; object-fit:cover; border:1px solid #777;">`;
+          }
+
+          item.innerHTML = `
+            ${previewSignboardHtml}
+            <div class="md-list-item-text" onclick="activatePlayerStation(${routeId}, ${station.id})">
+              <span class="md-list-item-primary">${station.name}</span>
+              <span class="md-list-item-secondary">${station.bansen || '1番線'}</span>
+            </div>
+            <div class="md-list-item-meta">
+              <button class="md-icon-btn ripple-surface ripple-dark" onclick="openEditStationDialog(${idx})">
+                <span class="material-icons">edit</span>
+              </button>
+              <button class="md-icon-btn ripple-surface ripple-dark" style="color:var(--md-error);" onclick="deleteStation(${idx})">
+                <span class="material-icons">delete</span>
+              </button>
+            </div>
+          `;
+          listContainer.appendChild(item);
+        });
+      }
+
+      document.getElementById('bottom-sheet-scrim').classList.add('active');
+      document.getElementById('station-list-bottom-sheet').classList.add('active');
+    }
+
+    function closeBottomSheet() {
+      document.getElementById('bottom-sheet-scrim').classList.remove('active');
+      document.getElementById('station-list-bottom-sheet').classList.remove('active');
+    }
+
+    function deleteRouteConfirm() {
+      if (confirm("この路線データを削除してもよろしいですか？（音源ファイルは削除されません）")) {
+        const transaction = db.transaction(['routes'], 'readwrite');
+        const store = transaction.objectStore('routes');
+        store.delete(activeRouteId).onsuccess = function() {
+          closeBottomSheet();
+          loadRoutes();
+        };
+      }
+    }
+
+    // Stations Edit / Create Dialogs
+    let editingStationIndex = null; // if null, is insert mode
+
+    function populateStationDialogSelectors() {
+      // populate dropdown selectors for sounds with library sounds
+      const selectSekkin = document.getElementById('assign-sekkin-select');
+      const selectMelody = document.getElementById('assign-melody-select');
+      const selectBansen = document.getElementById('assign-bansen-select');
+      const selectHassya = document.getElementById('assign-hassya-select');
+
+      const buildOptions = (files) => {
+        let html = `<option value="">-- 未割り当て --</option>`;
+        files.forEach(f => {
+          html += `<option value="${f.id}">${f.name}</option>`;
+        });
+        return html;
+      };
+
+      selectSekkin.innerHTML = buildOptions(libraryFiles.sekkin || []);
+      selectMelody.innerHTML = buildOptions(libraryFiles.melody || []);
+      selectBansen.innerHTML = buildOptions(libraryFiles.bansen || []);
+      selectHassya.innerHTML = buildOptions(libraryFiles.hassya || []);
+    }
+
+    function populatePlayerDoorSelectors() {
+      const openSelect = document.getElementById('player-door-open-select');
+      const closeSelect = document.getElementById('player-door-close-select');
+
+      if (!openSelect || !closeSelect) return;
+
+      const buildOptions = (files) => {
+        let html = `<option value="">-- 未割り当て --</option>`;
+        files.forEach(f => {
+          html += `<option value="${f.id}">${f.name}</option>`;
+        });
+        return html;
+      };
+
+      const doorFiles = libraryFiles.door || [];
+      openSelect.innerHTML = buildOptions(doorFiles);
+      closeSelect.innerHTML = buildOptions(doorFiles);
+
+      // Restore previously saved door config values
+      openSelect.value = config.doorOpenId || '';
+      closeSelect.value = config.doorCloseId || '';
+    }
+
+    function openNewStationDialog() {
+      editingStationIndex = null;
+      document.getElementById('station-dialog-title').textContent = "新規駅・番線の追加";
+      document.getElementById('dialog-station-name').value = "";
+      document.getElementById('dialog-station-bansen').value = "1番線";
+      
+      selectedSignboardBase64 = null;
+      document.getElementById('dialog-signboard-preview').innerHTML = `<span style="font-size:12px; color:#777;">未登録</span>`;
+
+      document.getElementById('assign-sekkin-select').value = "";
+      document.getElementById('assign-melody-select').value = "";
+      document.getElementById('assign-bansen-select').value = "";
+      document.getElementById('assign-hassya-select').value = "";
+
+      document.getElementById('station-dialog').classList.add('active');
+    }
+
+    function openEditStationDialog(idx) {
+      editingStationIndex = idx;
+      const route = routes.find(r => r.id === activeRouteId);
+      if (!route) return;
+
+      const station = route.stations[idx];
+      if (station) {
+        document.getElementById('station-dialog-title').textContent = "駅・番線の編集";
+        document.getElementById('dialog-station-name').value = station.name;
+        document.getElementById('dialog-station-bansen').value = station.bansen || "1番線";
+        
+        selectedSignboardBase64 = station.signboard || null;
+        if (selectedSignboardBase64) {
+          document.getElementById('dialog-signboard-preview').innerHTML = `<img src="${selectedSignboardBase64}" style="width:100%; height:100%; object-fit:cover;">`;
+        } else {
+          document.getElementById('dialog-signboard-preview').innerHTML = `<span style="font-size:12px; color:#777;">未登録</span>`;
+        }
+
+        document.getElementById('assign-sekkin-select').value = station.sekkinId || "";
+        document.getElementById('assign-melody-select').value = station.melodyId || "";
+        document.getElementById('assign-bansen-select').value = station.bansenId || "";
+        document.getElementById('assign-hassya-select').value = station.hassyaId || "";
+
+        document.getElementById('station-dialog').classList.add('active');
+      }
+    }
+
+    function closeStationDialog() {
+      document.getElementById('station-dialog').classList.remove('active');
+    }
+
+    function triggerSignboardFileSelect() {
+      document.getElementById('signboard-file-selector').click();
+    }
+
+    function handleSignboardSelected(event) {
+      const file = event.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          selectedSignboardBase64 = e.target.result;
+          document.getElementById('dialog-signboard-preview').innerHTML = `<img src="${selectedSignboardBase64}" style="width:100%; height:100%; object-fit:cover;">`;
+        };
+        reader.readAsDataURL(file);
+      }
+    }
+
+    function saveStationFromDialog() {
+      const name = document.getElementById('dialog-station-name').value.trim();
+      const bansen = document.getElementById('dialog-station-bansen').value.trim();
+
+      if (!name) {
+        showCustomAlert("入力不足", "駅名を入力してください。");
+        return;
+      }
+
+      const route = routes.find(r => r.id === activeRouteId);
+      if (!route) return;
+
+      const stationData = {
+        id: editingStationIndex !== null ? route.stations[editingStationIndex].id : Date.now(),
+        name: name,
+        bansen: bansen,
+        signboard: selectedSignboardBase64,
+        sekkinId: document.getElementById('assign-sekkin-select').value,
+        melodyId: document.getElementById('assign-melody-select').value,
+        bansenId: document.getElementById('assign-bansen-select').value,
+        hassyaId: document.getElementById('assign-hassya-select').value
+      };
+
+      if (editingStationIndex !== null) {
+        route.stations[editingStationIndex] = stationData;
+      } else {
+        route.stations.push(stationData);
+      }
+
+      // Update in db
+      const transaction = db.transaction(['routes'], 'readwrite');
+      const store = transaction.objectStore('routes');
+      store.put(route).onsuccess = function() {
+        closeStationDialog();
+        showBottomSheetForRoute(activeRouteId);
+        loadRoutes();
+      };
+    }
+
+    function deleteStation(idx) {
+      if (confirm("この駅番線データを削除しますか？")) {
+        const route = routes.find(r => r.id === activeRouteId);
+        if (route) {
+          route.stations.splice(idx, 1);
+          const transaction = db.transaction(['routes'], 'readwrite');
+          const store = transaction.objectStore('routes');
+          store.put(route).onsuccess = function() {
+            showBottomSheetForRoute(activeRouteId);
+            loadRoutes();
+          };
+        }
+      }
+    }
+
+    // Activate selected station into Player screen
+    function activatePlayerStation(routeId, stationId) {
+      activeRouteId = routeId;
+      activeStationId = stationId;
+
+      const route = routes.find(r => r.id === routeId);
+      const station = route ? route.stations.find(s => s.id === stationId) : null;
+
+      if (station) {
+        document.getElementById('player-station-header').textContent = `[${route.name} - ${station.name} (${station.bansen})]`;
+        
+        // Render signboard image or placeholder
+        const signboardDiv = document.getElementById('player-signboard');
+        if (station.signboard) {
+          signboardDiv.innerHTML = `<img src="${station.signboard}" alt="駅名標">`;
+        } else {
+          signboardDiv.innerHTML = `<div class="station-signboard-placeholder">駅名標画像 (1:3)<br>[設定で登録可能]</div>`;
+        }
+
+        // Apply visual button tags activity states
+        document.getElementById('btn-manual-sekkin').disabled = !station.sekkinId;
+        document.getElementById('btn-manual-bansen').disabled = !station.bansenId;
+        document.getElementById('btn-manual-melody').disabled = !station.melodyId;
+        document.getElementById('btn-manual-hassya').disabled = !station.hassyaId;
+
+        // Reset players
+        stopActiveAudio();
+
+        // Auto switch tab to player screen
+        switchMainTab('player');
+        closeBottomSheet();
+      }
+    }
+
+    function getActiveStation() {
+      if (!activeRouteId || !activeStationId) return null;
+      const route = routes.find(r => r.id === activeRouteId);
+      return route ? route.stations.find(s => s.id === activeStationId) : null;
+    }
+
+    // ==========================================
+    // 9. IMPORT / EXPORT & ZIP ARCHIVING
+    // ==========================================
+    function exportRoutesJson() {
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(routes, null, 2));
+      const dlAnchor = document.createElement('a');
+      dlAnchor.setAttribute("href", dataStr);
+      dlAnchor.setAttribute("download", "tetsudo_pro_routes.json");
+      document.body.appendChild(dlAnchor);
+      dlAnchor.click();
+      dlAnchor.remove();
+    }
+
+    function triggerJsonFileInput() {
+      document.getElementById('json-file-selector').click();
+    }
+
+    function handleJsonImport(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (Array.isArray(imported)) {
+            const transaction = db.transaction(['routes'], 'readwrite');
+            const store = transaction.objectStore('routes');
+            
+            let count = 0;
+            imported.forEach(route => {
+              // Strip auto increment keys to prevent crashes
+              delete route.id;
+              store.add(route);
+              count++;
+            });
+
+            transaction.oncomplete = function() {
+              showCustomAlert("インポート完了", `${count}件の路線情報を追加しました。`);
+              loadRoutes();
+            };
+          } else {
+            showCustomAlert("解析エラー", "JSONフォーマットが正しくありません。路線データの配列が必要です。");
+          }
+        } catch(err) {
+          showCustomAlert("エラー", "JSONデータの解析に失敗しました。");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // Real Full Backup System utilizing JSZip
+    async function exportDataZip() {
+      const zip = new JSZip();
+
+      // Store Route list JSON info
+      zip.file("routes.json", JSON.stringify(routes, null, 2));
+
+      // Fetch all sound binaries
+      const transaction = db.transaction(['sounds'], 'readonly');
+      const store = transaction.objectStore('sounds');
+      
+      store.getAll().onsuccess = async function(event) {
+        const allSounds = event.target.result || [];
+        
+        // Put every sound into ZIP folders
+        allSounds.forEach(sound => {
+          // data is ArrayBuffer
+          const path = `sounds/${sound.folder}/${sound.name}.${sound.type.split('/')[1] || 'mp3'}`;
+          zip.file(path, sound.data);
+        });
+
+        // Generate Zip
+        zip.generateAsync({ type: "blob" }).then(function(content) {
+          const dlAnchor = document.createElement('a');
+          dlAnchor.href = URL.createObjectURL(content);
+          dlAnchor.download = "tetsudo_pro_backup.zip";
+          document.body.appendChild(dlAnchor);
+          dlAnchor.click();
+          dlAnchor.remove();
+        });
+      };
+    }
+
+    function triggerZipFileInput() {
+      document.getElementById('zip-file-selector').click();
+    }
+
+    function handleZipImport(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      if (!confirm("データをバックアップから復元しますか？既存のデータベースと音源は結合または上書きされます。")) {
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        JSZip.loadAsync(e.target.result).then(async function(zip) {
+          
+          // Read routes.json
+          const routesFile = zip.file("routes.json");
+          if (routesFile) {
+            const routesText = await routesFile.async("text");
+            const importedRoutes = JSON.parse(routesText);
+            const rTx = db.transaction(['routes'], 'readwrite');
+            const rStore = rTx.objectStore('routes');
+            importedRoutes.forEach(r => {
+              delete r.id;
+              rStore.add(r);
+            });
+          }
+
+          // Read sound files
+          const soundFiles = zip.folder("sounds");
+          const soundRecordsToSave = [];
+          const filePromises = [];
+
+          soundFiles.forEach((relativePath, fileObj) => {
+            if (!fileObj.dir) {
+              const parts = relativePath.split('/');
+              const folder = parts[0]; // sekkin, melody, bansen, hassya, door
+              const filenameWithExt = parts[1];
+              const name = filenameWithExt.substring(0, filenameWithExt.lastIndexOf('.'));
+              const ext = filenameWithExt.split('.').pop();
+              
+              const p = fileObj.async("arraybuffer").then(arrayBuffer => {
+                soundRecordsToSave.push({
+                  name: name,
+                  folder: folder,
+                  type: `audio/${ext === 'mp3' ? 'mpeg' : ext}`,
+                  data: arrayBuffer
+                });
+              });
+              filePromises.push(p);
+            }
+          });
+
+          // すべてのファイルの非同期ArrayBuffer展開を待つ
+          await Promise.all(filePromises);
+
+          // すべて perforated データ展開が完了したため、IndexedDBに一括トランザクションで書き込む
+          if (soundRecordsToSave.length > 0) {
+            const sTx = db.transaction(['sounds'], 'readwrite');
+            const sStore = sTx.objectStore('sounds');
+            
+            let soundsAdded = 0;
+            soundRecordsToSave.forEach(soundRecord => {
+              const req = sStore.add(soundRecord);
+              req.onsuccess = function() {
+                soundsAdded++;
+              };
+            });
+
+            sTx.oncomplete = function() {
+              showCustomAlert("リストア成功", `${soundsAdded}個の音源を復元しました。`);
+              setTimeout(() => {
+                window.location.reload();
+              }, 1500);
+            };
+          } else {
+            showCustomAlert("完了", "復元するデータがありませんでした。");
+          }
+
+        }).catch(err => {
+          showCustomAlert("リストア失敗", "ZIPファイルの読み込みに失敗しました。壊れている可能性があります。");
+        });
+      };
+      reader.readAsArrayBuffer(file);
+    }
+  </script>
+</body>
+</html>
